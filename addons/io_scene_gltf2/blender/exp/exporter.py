@@ -480,6 +480,17 @@ class GlTF2Exporter:
         for s in skins:
             self.__traverse(s)
 
+    def traverse_unused_materials(self, materials):
+        """
+        Add materials that are not used by any exported object to the glTF.
+
+        Already exported materials are not duplicated, as references are resolved by identity.
+
+        :param materials: list of glTF materials to add
+        """
+        for material in materials:
+            self.__traverse(material)
+
     def traverse_additional_textures(self):
         if self.export_settings['gltf_unused_textures'] is True:
             tab = []

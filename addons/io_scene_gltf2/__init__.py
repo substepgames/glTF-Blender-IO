@@ -569,6 +569,13 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         description='Export materials',
         default='EXPORT')
 
+    export_all_file_materials: BoolProperty(
+        name='All File Materials',
+        description=(
+            'Export all materials of the file, even those not used by any exported object'
+        ),
+        default=True)
+
     export_unused_images: BoolProperty(
         name='Unused Images',
         description='Export images not assigned to any material',
@@ -1257,6 +1264,8 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         export_settings['gltf_gn_mesh'] = self.export_gn_mesh
 
         export_settings['gltf_materials'] = self.export_materials
+        export_settings['gltf_all_file_materials'] = self.export_all_file_materials and \
+            self.export_materials == "EXPORT"
         export_settings['gltf_attributes'] = self.export_attributes
         export_settings['gltf_cameras'] = self.export_cameras
 
@@ -1679,10 +1688,12 @@ def export_panel_data_material(layout, operator):
         col.prop(operator, "export_compressed_images_fallback")
 
         header, sub_body = body.panel("GLTF_export_data_material_unused", default_closed=True)
-        header.label(text="Unused Textures & Images")
+        header.label(text="Unused Materials, Textures & Images")
         header.active = operator.export_materials == "EXPORT"
         if sub_body:
             sub_body.active = operator.export_materials == "EXPORT"
+            row = sub_body.row()
+            row.prop(operator, 'export_all_file_materials')
             row = sub_body.row()
             row.prop(operator, 'export_unused_images')
             row = sub_body.row()

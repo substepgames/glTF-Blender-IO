@@ -1003,6 +1003,31 @@ def get_base_material(material_idx, materials, export_settings):
     return bmat, material, material_info
 
 
+def export_unused_materials(exporter, export_settings):
+    """
+    Gather all materials of the file that are not used by any exported object,
+    and add them to the glTF, so all materials of the file are exported.
+
+    Materials already exported (same glTF material object, thanks to the gather_material
+    cache) are not duplicated, as the exporter resolves material references by identity.
+
+    :param exporter: the glTF exporter
+    :param export_settings:
+    """
+    for blender_material in bpy.data.materials:
+        # Make sure the material identifier exists, as gathering a material can register it
+        export_settings['material_identifiers'].setdefault(
+            id(blender_material), {'blender': blender_material.original})
+        export_settings['KHR_animation_pointer']['extras']['materials'].setdefault(
+            id(blender_material), {})
+
+        bmat, material, _ = gather_material(blender_material, export_settings)
+        if material is None:
+            continue
+
+        exporter.traverse_unused_materials([material])
+
+
 def get_all_textures(idx=0):
     # Make sure to have all texture here, always in same order
     tab = []

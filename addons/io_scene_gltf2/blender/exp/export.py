@@ -25,6 +25,7 @@ from ...io.exp import draco as gltf2_io_draco_compression_extension
 from ...io.exp.user_extensions import export_user_extensions
 from ..com import json_util
 from . import gather as gltf2_blender_gather
+from .material import materials as gltf2_blender_gather_materials
 from .exporter import GlTF2Exporter
 from .cache import clear_all_caches
 
@@ -417,6 +418,11 @@ def __gather_gltf(exporter, export_settings):
         exporter.add_scene(scene, idx == active_scene_idx, export_settings=export_settings)
     for animation in animations:
         exporter.add_animation(animation)
+
+    # Export all materials of the file, even those not used by any exported object
+    if export_settings.get('gltf_all_file_materials', False) is True:
+        gltf2_blender_gather_materials.export_unused_materials(exporter, export_settings)
+
     exporter.manage_gpu_instancing_nodes(export_settings)
     exporter.traverse_unused_skins(unused_skins)
     exporter.traverse_additional_textures()
