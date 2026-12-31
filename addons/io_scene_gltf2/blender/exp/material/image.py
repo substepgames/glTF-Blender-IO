@@ -34,6 +34,10 @@ def gather_image(
     if not __filter_image(blender_shader_sockets, export_settings):
         return None, None, None, None
 
+    if export_settings["gltf_image_format"] == "REF":
+        # In REF mode, no image data is written: images just reference their original files
+        return __gather_reference_image(blender_shader_sockets, export_settings)
+
     export_image, udim_image = __get_image_data(blender_shader_sockets, use_tile, is_data, export_settings)
 
     if udim_image is not None:
@@ -90,6 +94,74 @@ def gather_image(
 
     # We also return image_data, as it can be used to generate same file with another extension for WebP management
     return image, export_image, factor, None
+
+
+def __gather_reference_image(sockets, export_settings):
+    """REF image format: don't write any image data, just keep a reference to the
+    original image file in the glTF (uri pointing at the original file, relative
+    to the exported glTF).
+    """
+    results = [get_texture_node_from_socket(socket, export_settings) for socket in sockets]
+    images = [
+        r.shader_node.image for r in results
+        if r is not None and r.shader_node.image is not None
+    ]
+
+    if len(images) == 0:
+        return None, None, None, None
+
+    if any(img.source == "TILED" for img in images):
+        # UDIM images can't be referenced by a single image
+        export_settings['log'].warning("Can't reference UDIM image with REF image format, skipping")
+        return None, None, None, None
+
+    blender_image = images[0]
+
+    # Only images backed by a file can be referenced
+    if blender_image.source not in ['FILE']:
+        return None, None, None, None
+
+    export_image = ExportImage.from_original(blender_image)
+
+    # Retrieve URI relative to exported glTF files.
+    # In case we can't retrieve the original file (packed image, moved file...),
+    # we don't create an invalid image without uri
+    uri = __gather_original_uri(
+        blender_image.filepath,
+        sockets[0].socket.id_data.library,
+        export_settings
+    )
+    if uri is None:
+        return None, None, None, None
+
+    mime_type = __gather_reference_mime_type(blender_image)
+    name = __gather_name(export_image, None, export_settings)
+
+    image = __make_image(
+        None,  # No buffer view: no image data is written in REF mode
+        __gather_extensions(sockets, export_settings),
+        __gather_extras(sockets, export_settings),
+        mime_type,
+        name,
+        uri,
+        export_settings
+    )
+
+    export_user_extensions('gather_image_hook', export_settings, image, export_image, sockets)
+
+    return image, export_image, None, None
+
+
+def __gather_reference_mime_type(blender_image):
+    # The original file is referenced as is, so the mime type is derived from its extension
+    path = blender_image.filepath.lower()
+    if path.endswith(('.jpg', '.jpeg', '.jpe')):
+        return "image/jpeg"
+    elif path.endswith('.webp'):
+        return "image/webp"
+    elif path.endswith('.ktx2'):
+        return "image/ktx2"
+    return "image/png"
 
 
 def __gather_original_uri(original_uri, library, export_settings):

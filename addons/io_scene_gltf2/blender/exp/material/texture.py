@@ -85,18 +85,20 @@ def __gather_extensions(blender_shader_sockets, source, webp_image, ktx2_image, 
     ext_webp = {}
     ext_ktx2 = {}
 
-    # If user want to keep original textures, and these textures are WebP, we need to remove source from
-    # gltf2_io.Texture, and populate extension
-    if export_settings['gltf_keep_original_textures'] is True \
+    # If user want to keep original textures (or references them with the REF image format),
+    # and these textures are WebP, we need to remove source from gltf2_io.Texture, and populate extension
+    if (export_settings['gltf_keep_original_textures'] is True
+            or export_settings['gltf_image_format'] == "REF") \
             and source is not None \
             and source.mime_type == "image/webp":
         ext_webp["source"] = source
         remove_source = True
         required_webp = True
 
-    # If user want to keep original textures, and these textures are KTX2, we need to remove source from
-    # gltf2_io.Texture, and populate extension
-    if export_settings['gltf_keep_original_textures'] is True \
+    # If user want to keep original textures (or references them with the REF image format),
+    # and these textures are KTX2, we need to remove source from gltf2_io.Texture, and populate extension
+    if (export_settings['gltf_keep_original_textures'] is True
+            or export_settings['gltf_image_format'] == "REF") \
             and source is not None \
             and source.mime_type == "image/ktx2":
         ext_ktx2["source"] = source
@@ -118,7 +120,7 @@ def __gather_extensions(blender_shader_sockets, source, webp_image, ktx2_image, 
         required_ktx2 = True
 
 # If user doesn't want to export in WebP format, but want WebP too. Texture is not WebP
-    if export_settings['gltf_image_format'] != "WEBP" \
+    if export_settings['gltf_image_format'] not in ["WEBP", "REF"] \
             and export_settings['gltf_add_compressed_images'] is True \
             and export_settings['gltf_compressed_images_type'] == "WEBP" \
             and source is not None \
@@ -152,7 +154,7 @@ def __gather_extensions(blender_shader_sockets, source, webp_image, ktx2_image, 
         ext_webp["source"] = webp_image
 
 # If user doesn't want to export in KTX2 format, but want KTX2 too. Texture is not KTX2
-    if export_settings['gltf_image_format'] != "KTX2" \
+    if export_settings['gltf_image_format'] not in ["KTX2", "REF"] \
             and export_settings['gltf_add_compressed_images'] is True \
             and export_settings['gltf_compressed_images_type'] == "KTX2" \
             and source is not None \
@@ -326,7 +328,7 @@ def __gather_source(blender_shader_sockets, use_tile, is_data, export_settings):
         blender_shader_sockets, use_tile, is_data, export_settings)
 
     if export_settings['gltf_keep_original_textures'] is False \
-            and export_settings['gltf_image_format'] != "KTX2" \
+            and export_settings['gltf_image_format'] not in ["KTX2", "REF"] \
             and source is not None \
             and source.mime_type == "image/ktx2":
         if export_settings['gltf_compressed_images_fallback'] is False:
@@ -361,7 +363,7 @@ def __gather_source(blender_shader_sockets, use_tile, is_data, export_settings):
         return png_image, None, source, image_data, factor, udim_image
 
     if export_settings['gltf_keep_original_textures'] is False \
-            and export_settings['gltf_image_format'] != "WEBP" \
+            and export_settings['gltf_image_format'] not in ["WEBP", "REF"] \
             and source is not None \
             and source.mime_type == "image/webp":
 

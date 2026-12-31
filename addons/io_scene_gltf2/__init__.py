@@ -368,6 +368,9 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
                 'Be aware of a possible loss in quality'),
                ('WEBP', 'WebP Format',
                 'Save images as WebPs as main image (no fallback)'),
+               ('REF', 'Reference Original Files',
+                'Don\'t write image data. Keep references to the original image files in materials. '
+                'Original files must stay accessible (packed or generated images can\'t be referenced)'),
                ('NONE', 'None',
                 'Don\'t export images'),
                ),
@@ -1672,8 +1675,8 @@ def export_panel_data_material(layout, operator):
         if operator.export_image_format in ["AUTO", "JPEG", "WEBP"]:
             col.prop(operator, 'export_image_quality')
         col = body.column()
-        col.active = operator.export_image_format not in ["WEBP", "KTX2"] and operator.export_materials not in [
-            'PLACEHOLDER', 'NONE', 'VIEWPORT']
+        col.active = operator.export_image_format not in ["WEBP", "KTX2", "REF"] \
+            and operator.export_materials not in ['PLACEHOLDER', 'NONE', 'VIEWPORT']
         col.prop(operator, "export_image_add_compressed_images")
         col = body.column()
         col.active = operator.export_image_add_compressed_images
@@ -1683,8 +1686,8 @@ def export_panel_data_material(layout, operator):
             if operator.export_use_ktx_compression:
                 col.prop(operator, "export_ktx_zstd_level")
         col = body.column()
-        col.active = operator.export_image_format not in ["WEBP", "KTX2"] and operator.export_materials not in [
-            'PLACEHOLDER', 'NONE', 'VIEWPORT']
+        col.active = operator.export_image_format not in ["WEBP", "KTX2", "REF"] \
+            and operator.export_materials not in ['PLACEHOLDER', 'NONE', 'VIEWPORT']
         col.prop(operator, "export_compressed_images_fallback")
 
         header, sub_body = body.panel("GLTF_export_data_material_unused", default_closed=True)
